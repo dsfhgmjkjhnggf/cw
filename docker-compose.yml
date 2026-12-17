@@ -1,0 +1,32 @@
+name: smachno
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: smachno
+      POSTGRES_PASSWORD: smachno
+      POSTGRES_DB: smachno
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smachno -d smachno"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://smachno:smachno@db:5432/smachno
+      MIGRATIONS_DIR: /app/migrations
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
